@@ -33,6 +33,10 @@ public class SiropeMiniGameController : MonoBehaviour
     [Header("UI Selección")]
     public GameObject selectionPanel;
 
+    [Header("UI táctil")]
+    [Tooltip("Botón táctil de \"Mantener\"; se activa recién al elegir dificultad.")]
+    public GameObject holdButton;
+
     [Header("Rangos de zona (0–1)")]
     public Vector2 lowRange  = new Vector2(0.15f, 0.35f);
     public Vector2 medRange  = new Vector2(0.40f, 0.60f);
@@ -103,74 +107,98 @@ public class SiropeMiniGameController : MonoBehaviour
             feedbackSprite.gameObject.SetActive(false);
     }
 
+    bool _touchHeld = false;
+
     void Update()
     {
         if (!canPlay || finished)
             return;
 
         var kb = Keyboard.current;
-        if (kb == null) return;
 
         if (!hasStarted)
         {
-            if (kb.spaceKey.wasPressedThisFrame)
+            if (kb != null && kb.spaceKey.wasPressedThisFrame)
             {
-                hasStarted = true;
-                _phase = -Mathf.PI * 0.5f;
-                MoveNeedleTo(0f);
-                Debug.Log("[SIROPE] Minijuego iniciado (primer SPACE).");
+                PressStart();
             }
             return;
         }
 
-        if (hasStarted && !finished)
+        bool held = _touchHeld || (kb != null && kb.spaceKey.isPressed);
+        if (held)
         {
-            if (kb.spaceKey.isPressed)
+            _phase += oscSpeed * Time.deltaTime;
+            float t = Mathf.Sin(_phase) * 0.5f + 0.5f;
+            _lastValue = t;
+            MoveNeedleTo(t);
+        }
+
+        if (kb != null && kb.spaceKey.wasReleasedThisFrame)
+        {
+            PressRelease();
+        }
+    }
+
+    public void PressStart()
+    {
+        if (hasStarted) return;
+
+        hasStarted = true;
+        _phase = -Mathf.PI * 0.5f;
+        MoveNeedleTo(0f);
+        Debug.Log("[SIROPE] Minijuego iniciado.");
+    }
+
+    public void PressRelease()
+    {
+        if (!hasStarted || finished) return;
+
+        finished    = true;
+        canPlay     = false;
+        valorAccion = _lastValue;
+        DULZOR      = MapValorToNivel(valorAccion);
+
+        Debug.Log($"[SIROPE] Fin → valor={valorAccion:F2}, DULZOR={DULZOR}");
+
+        var state = CholadoGameState.Instance;
+        if (state != null)
+        {
+            state.resultDulzor = DULZOR;
+            state.hasDulzor    = true;
+
+            Debug.Log($"[SIROPE] selectedDulzor={state.selectedDulzor}, " +
+                      $"resultDulzor={state.resultDulzor}, idealDulzor={state.idealDulzor}");
+
+            if (state.choladoVisual != null)
             {
-                _phase += oscSpeed * Time.deltaTime;
-                float t = Mathf.Sin(_phase) * 0.5f + 0.5f;
-                _lastValue = t;
-                MoveNeedleTo(t);
-            }
-
-            if (kb.spaceKey.wasReleasedThisFrame)
-            {
-                finished    = true;
-                canPlay     = false;
-                valorAccion = _lastValue;
-                DULZOR      = MapValorToNivel(valorAccion);
-
-                Debug.Log($"[SIROPE] Fin → valor={valorAccion:F2}, DULZOR={DULZOR}");
-
-                var state = CholadoGameState.Instance;
-                if (state != null)
-                {
-                    state.resultDulzor = DULZOR;
-                    state.hasDulzor    = true;
-
-                    Debug.Log($"[SIROPE] selectedDulzor={state.selectedDulzor}, " +
-                              $"resultDulzor={state.resultDulzor}, idealDulzor={state.idealDulzor}");
-
-                    if (state.choladoVisual != null)
-                    {
-                        state.choladoVisual.RefreshFromState();
-                    }
-                }
-
-                if (syrupParticles != null)
-                {
-                    syrupParticles.Play();
-                }
-
-                int selected = (state != null) ? state.selectedDulzor : (int)currentLevel;
-
-                // Calculamos tipo de feedback (Chimba / Melo / Paila)
-                FeedbackType fbType = GetFeedbackType(selected, DULZOR);
-                ShowFeedback(fbType);
-
-                StartCoroutine(FinishAfterDelay());
+                state.choladoVisual.RefreshFromState();
             }
         }
+
+        if (syrupParticles != null)
+        {
+            syrupParticles.Play();
+        }
+
+        int selected = (state != null) ? state.selectedDulzor : (int)currentLevel;
+
+        FeedbackType fbType = GetFeedbackType(selected, DULZOR);
+        ShowFeedback(fbType);
+
+        StartCoroutine(FinishAfterDelay());
+    }
+
+    public void OnTouchHoldStart()
+    {
+        _touchHeld = true;
+        PressStart();
+    }
+
+    public void OnTouchHoldEnd()
+    {
+        _touchHeld = false;
+        PressRelease();
     }
 
     public void OnSelectLow()    => SetDifficulty(NivelSeleccion.Bajo,   lowRange);
@@ -185,6 +213,9 @@ public class SiropeMiniGameController : MonoBehaviour
         //      escondemos el panel de selección:
         if (selectionPanel != null)
             selectionPanel.SetActive(false);
+
+        if (holdButton != null)
+            holdButton.SetActive(true);
 
         UpdateZoneVisual(range);
 

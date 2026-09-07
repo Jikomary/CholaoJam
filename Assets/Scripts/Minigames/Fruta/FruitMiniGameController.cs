@@ -30,6 +30,10 @@ public class FruitMiniGameController : MonoBehaviour
     [Header("UI Selección")]
     public GameObject selectionPanel;
 
+    [Header("UI táctil")]
+    [Tooltip("Botón táctil de \"Cortar\"; se activa recién al elegir dificultad.")]
+    public GameObject cutButton;
+
     [Header("Línea ideal de corte")]
     public Transform idealLine;
 
@@ -84,17 +88,20 @@ public class FruitMiniGameController : MonoBehaviour
 
     void Update()
     {
+        var kb = Keyboard.current;
+        if (kb != null && kb.spaceKey.wasPressedThisFrame)
+        {
+            TriggerCut();
+        }
+    }
+
+    public void TriggerCut()
+    {
         if (_finished || !_canCut || _hasCut)
             return;
 
-        var kb = Keyboard.current;
-        if (kb == null) return;
-
-        if (kb.spaceKey.wasPressedThisFrame)
-        {
-            _hasCut = true;
-            ProcesarCorte();
-        }
+        _hasCut = true;
+        ProcesarCorte();
     }
 
     public void OnSelectLow()    => SetSeleccion(NivelSeleccion.Bajo);
@@ -125,6 +132,9 @@ public class FruitMiniGameController : MonoBehaviour
 
         if (selectionPanel != null)
             selectionPanel.SetActive(false);
+
+        if (cutButton != null)
+            cutButton.SetActive(true);
 
         if (barMover != null)
             barMover.enabled = true;

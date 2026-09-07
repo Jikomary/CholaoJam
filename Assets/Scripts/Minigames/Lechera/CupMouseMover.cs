@@ -28,48 +28,48 @@ public class CupMouseMover : MonoBehaviour
 
     void Update()
     {
-        if (!canMove) return;            
-        if (_cam == null || Mouse.current == null)
+        if (!canMove) return;
+        if (_cam == null || Pointer.current == null)
             return;
 
-        var mouse = Mouse.current;
+        var pointer = Pointer.current;
 
-        if (mouse.leftButton.wasPressedThisFrame)
+        if (pointer.press.wasPressedThisFrame)
         {
-            StartDrag(mouse);
+            StartDrag(pointer);
         }
 
-        if (mouse.leftButton.wasReleasedThisFrame)
+        if (pointer.press.wasReleasedThisFrame)
         {
             _isDragging = false;
         }
 
         if (_isDragging)
         {
-            DragUpdate(mouse);
+            DragUpdate(pointer);
         }
     }
 
-    void StartDrag(Mouse mouse)
+    void StartDrag(Pointer pointer)
     {
-        Vector2 mouseScreen = mouse.position.ReadValue();
+        Vector2 screenPos = pointer.position.ReadValue();
         float zDist = -_cam.transform.position.z;
 
         Vector3 mouseWorld = _cam.ScreenToWorldPoint(
-            new Vector3(mouseScreen.x, mouseScreen.y, zDist)
+            new Vector3(screenPos.x, screenPos.y, zDist)
         );
 
         _isDragging = true;
         _dragOffset = transform.position - mouseWorld;
     }
 
-    void DragUpdate(Mouse mouse)
+    void DragUpdate(Pointer pointer)
     {
-        Vector2 mouseScreen = mouse.position.ReadValue();
+        Vector2 screenPos = pointer.position.ReadValue();
         float zDist = -_cam.transform.position.z;
 
         Vector3 mouseWorld = _cam.ScreenToWorldPoint(
-            new Vector3(mouseScreen.x, mouseScreen.y, zDist)
+            new Vector3(screenPos.x, screenPos.y, zDist)
         );
 
         Vector3 targetPos = mouseWorld + _dragOffset;

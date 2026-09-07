@@ -10,19 +10,19 @@ public class Ice : MonoBehaviour
 
     public void OnRueda(InputAction.CallbackContext context)
     {
+        if (context.performed)
+            SetHeld(true);
+        else if (context.canceled)
+            SetHeld(false);
+    }
+
+    public void SetHeld(bool held)
+    {
         if (!IceMiniGameController.MachineInputEnabled)
             return;
 
-        if (context.performed)
-        {
-            suamndo = true;
-            restando = false;
-        }
-        else if (context.canceled)
-        {
-            restando = true;
-            suamndo = false;
-        }
+        suamndo = held;
+        restando = !held;
     }
 
     void Update()

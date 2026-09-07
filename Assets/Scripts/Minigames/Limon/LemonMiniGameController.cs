@@ -67,9 +67,6 @@ public class LemonMiniGameController : MonoBehaviour
             return;
         }
 
-        var kb = Keyboard.current;
-        if (kb == null) return;
-
         remainingTime -= Time.deltaTime;
         if (remainingTime <= 0f)
         {
@@ -79,20 +76,16 @@ public class LemonMiniGameController : MonoBehaviour
             return;
         }
 
-        if (_expectingLeft)
+        var kb = Keyboard.current;
+        if (kb != null)
         {
-            if (kb.aKey.wasPressedThisFrame)
+            if (_expectingLeft && kb.aKey.wasPressedThisFrame)
             {
-                pressureBar.AddFill(tapAmountCurrent);
-                _expectingLeft = false; 
+                TapLeft();
             }
-        }
-        else
-        {
-            if (kb.dKey.wasPressedThisFrame)
+            else if (!_expectingLeft && kb.dKey.wasPressedThisFrame)
             {
-                pressureBar.AddFill(tapAmountCurrent);
-                _expectingLeft = true; 
+                TapRight();
             }
         }
 
@@ -105,6 +98,20 @@ public class LemonMiniGameController : MonoBehaviour
         UpdateTimerUI();
     }
 
+
+    public void TapLeft()
+    {
+        if (!canPlay || _finished || pressureBar == null || !_expectingLeft) return;
+        pressureBar.AddFill(tapAmountCurrent);
+        _expectingLeft = false;
+    }
+
+    public void TapRight()
+    {
+        if (!canPlay || _finished || pressureBar == null || _expectingLeft) return;
+        pressureBar.AddFill(tapAmountCurrent);
+        _expectingLeft = true;
+    }
 
     void UpdateTimerUI()
     {

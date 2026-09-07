@@ -16,20 +16,18 @@ public class Guiro : MonoBehaviour
 
     public void OnGiro(InputAction.CallbackContext context)
     {
+        SetHeld(context.action.IsPressed());
+    }
+
+    public void SetHeld(bool held)
+    {
         if (!IceMiniGameController.MachineInputEnabled)
         {
             girar = false;
             return;
         }
 
-        if (context.action.IsPressed())
-        {
-            girar = true;
-        }
-        else
-        {
-            girar = false;
-        }
+        girar = held;
     }
 
     public void ForceStop()

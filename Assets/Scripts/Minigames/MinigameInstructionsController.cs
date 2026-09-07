@@ -71,7 +71,7 @@ public class MinigameInstructionsController : MonoBehaviour
         _isAnimating = true;
 
         Vector3 start = show ? hiddenPos.position : shownPos.position;
-        Vector3 end   = show ? shownPos.position   : hiddenPos.position;
+        Vector3 end = show ? shownPos.position : hiddenPos.position;
 
         float t = 0f;
 
@@ -88,8 +88,13 @@ public class MinigameInstructionsController : MonoBehaviour
         _isAnimating = false;
 
         // Cuando se ocultan las instrucciones → habilitamos el selectionPanel
-        if (!show && selectionPanel != null)
-            selectionPanel.SetActive(true);
+        // y ocultamos el botón de cerrar. Los controles táctiles del minijuego
+        // (Cortar, Mantener...) los revela el propio minijuego al elegir dificultad.
+        if (!show)
+        {
+            if (selectionPanel != null)
+                selectionPanel.SetActive(true);
+        }
     }
 
     // Método comodín para el botón (por si quieres llamarlo directo)

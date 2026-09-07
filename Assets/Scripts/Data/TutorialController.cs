@@ -17,15 +17,18 @@ public class TutorialController : MonoBehaviour
     public GameObject leftButton;
     public GameObject rightButton;
 
+    [Header("Botón de cierre")]
+    public GameObject closeButton;
+
     [Header("Lógica de juego")]
     public ClientSequenceManager clientSequence;
 
     [Header("Tecla para mostrar/ocultar")]
     public Key toggleKey = Key.Q;
 
-    int  _currentPage = 0;
-    bool _isVisible   = false;   // arranca oculto
-    bool _isSliding   = false;
+    int _currentPage = 0;
+    bool _isVisible = false;   // arranca oculto
+    bool _isSliding = false;
     bool _gameStarted = false;
 
     void Start()
@@ -93,6 +96,9 @@ public class TutorialController : MonoBehaviour
 
         if (rightButton != null && pages != null && pages.Length > 0)
             rightButton.SetActive(_currentPage < pages.Length - 1);
+
+        if (closeButton != null)
+            closeButton.SetActive(pages != null && _currentPage == (pages.Length - 1));
     }
 
     // ---------- Mostrar / ocultar ----------
@@ -121,6 +127,9 @@ public class TutorialController : MonoBehaviour
 
         _isVisible = false;
         StartCoroutine(SlidePanel(hiddenPos.position));
+
+        if (closeButton != null)
+            closeButton.SetActive(false);
 
         // La PRIMERA vez que lo ocultas, arrancas la secuencia de clientes
         if (!_gameStarted && clientSequence != null)

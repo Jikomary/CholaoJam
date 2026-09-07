@@ -40,6 +40,10 @@ public class IceMiniGameController : MonoBehaviour
     [Header("UI Selección")]
     public GameObject selectionPanel;
 
+    [Header("UI táctil")]
+    [Tooltip("Botón táctil de \"Mantener\"; se activa recién al elegir dificultad.")]
+    public GameObject holdButton;
+
     [Header("Velocidad de llenado por dificultad (por segundo)")]
     public float fillPerSecondLow    = 0.18f;
     public float fillPerSecondMedium = 0.25f;
@@ -81,6 +85,8 @@ public class IceMiniGameController : MonoBehaviour
     float _extraStartFill   = 0f;
     float _extraTargetFill  = 0f;
 
+    bool _touchHeld = false;
+
     void Start()
     {
         SetMachineInput(false);
@@ -116,9 +122,6 @@ public class IceMiniGameController : MonoBehaviour
         if (!canPlay || fillBar == null)
             return;
 
-        var kb = Keyboard.current;
-        if (kb == null) return;
-
         if (_addingExtra)
         {
             _extraTime += Time.deltaTime;
@@ -143,34 +146,66 @@ public class IceMiniGameController : MonoBehaviour
         if (_finished)
             return;
 
-        if (!_hasStarted && kb.spaceKey.wasPressedThisFrame)
+        var kb = Keyboard.current;
+
+        if (!_hasStarted && kb != null && kb.spaceKey.wasPressedThisFrame)
         {
-            _hasStarted = true;
-            Debug.Log("[HIELO] Minijuego iniciado (primer SPACE).");
+            PressStart();
         }
 
         if (_hasStarted && !_finished)
         {
-            if (kb.spaceKey.isPressed)
+            bool held = _touchHeld || (kb != null && kb.spaceKey.isPressed);
+            if (held)
             {
                 float delta = currentFillPerSecond * Time.deltaTime;
                 fillBar.AddFill(delta);
             }
 
-            if (kb.spaceKey.wasReleasedThisFrame)
+            if (kb != null && kb.spaceKey.wasReleasedThisFrame)
             {
-                SetMachineInput(false);
-                if (guiro != null) guiro.ForceStop();
-                if (ice   != null) ice.ForceStopEmission();
-
-                _addingExtra     = true;
-                _extraTime       = 0f;
-                _extraStartFill  = fillBar.fill;
-                _extraTargetFill = Mathf.Clamp01(fillBar.fill + extraFillOnRelease);
-
-                Debug.Log($"[HIELO] SPACE suelto, iniciando extra. De {_extraStartFill:F2} a {_extraTargetFill:F2}");
+                PressRelease();
             }
         }
+    }
+
+    public void PressStart()
+    {
+        if (_hasStarted) return;
+
+        _hasStarted = true;
+        Debug.Log("[HIELO] Minijuego iniciado.");
+    }
+
+    public void PressRelease()
+    {
+        if (!_hasStarted || _finished) return;
+
+        SetMachineInput(false);
+        if (guiro != null) guiro.ForceStop();
+        if (ice   != null) ice.ForceStopEmission();
+
+        _addingExtra     = true;
+        _extraTime       = 0f;
+        _extraStartFill  = fillBar.fill;
+        _extraTargetFill = Mathf.Clamp01(fillBar.fill + extraFillOnRelease);
+
+        Debug.Log($"[HIELO] Soltado, iniciando extra. De {_extraStartFill:F2} a {_extraTargetFill:F2}");
+    }
+
+    public void OnTouchHoldStart()
+    {
+        _touchHeld = true;
+        PressStart();
+
+        if (guiro != null) guiro.SetHeld(true);
+        if (ice   != null) ice.SetHeld(true);
+    }
+
+    public void OnTouchHoldEnd()
+    {
+        _touchHeld = false;
+        PressRelease();
     }
 
     public void OnSelectLow()    => SetDifficulty(NivelSeleccion.Bajo);
@@ -199,6 +234,9 @@ public class IceMiniGameController : MonoBehaviour
 
         if (selectionPanel != null)
             selectionPanel.SetActive(false);
+
+        if (holdButton != null)
+            holdButton.SetActive(true);
 
         if (fillBar != null)
             fillBar.SetFill(0f);
